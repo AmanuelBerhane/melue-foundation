@@ -1,483 +1,513 @@
 # Melue Foundation — Entity Relationship Diagram
 
-> Generated from the domain model and OpenAPI specification.
-> Notation: PK = primary key, FK = foreign key, UK = unique key.
+> Generated from `db/schema.rb` (ActiveRecord::Schema[8.1], version `2026_10_26_100000`).
+> Notation: `PK` = primary key, `FK` = foreign key (enforced in DB), `UK` = unique key/index.
 
 ```mermaid
 erDiagram
 
     %% =========================================================
-    %% 1. IDENTITY, ACCESS & AUDIT
+    %% 1. IDENTITY, ACCESS, RODAUGH & AUDIT
     %% =========================================================
 
     users {
-        uuid id PK
-        varchar email UK
-        varchar password_digest
-        varchar status
-        timestamp locked_until
-        timestamp created_at
-        timestamp updated_at
+        bigint id PK
+        citext email UK
+        string password_hash
+        integer role
+        integer status
+    }
+
+    user_jwt_refresh_keys {
+        bigint id PK
+        bigint user_id FK
+        string key
+        datetime deadline
+    }
+
+    user_lockouts {
+        bigint id PK,FK
+        string key
+        datetime deadline
+        datetime email_last_sent
+    }
+
+    user_login_change_keys {
+        bigint id PK,FK
+        string key
+        string login
+        datetime deadline
+    }
+
+    user_login_failures {
+        bigint id PK,FK
+        integer number
+    }
+
+    user_password_reset_keys {
+        bigint id PK,FK
+        string key
+        datetime deadline
+        datetime email_last_sent
+    }
+
+    user_verification_keys {
+        bigint id PK,FK
+        string key
+        datetime requested_at
+        datetime email_last_sent
     }
 
     staff_members {
         uuid id PK
-        uuid user_id FK
-        varchar full_name
-        varchar staff_number UK
-        timestamp created_at
-        timestamp updated_at
+        bigint user_id FK
+        string full_name
+        string staff_number UK
+        string role
+        string phone
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     guardians {
         uuid id PK
-        uuid user_id FK
-        varchar full_name
-        varchar phone
-        timestamp created_at
-        timestamp updated_at
+        bigint user_id FK
+        string full_name
+        string phone
+        datetime created_at
+        datetime updated_at
     }
 
     roles {
         uuid id PK
-        varchar name UK
+        string name UK
+        text description
         boolean is_system_critical
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime created_at
+        datetime updated_at
     }
 
     role_assignments {
-        uuid id PK
-        uuid user_id FK
+        bigint id PK
+        bigint user_id FK
         uuid role_id FK
-        timestamp assigned_at
-        timestamp revoked_at
+        datetime assigned_at
+        datetime revoked_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    user_roles {
+        uuid id PK
+        bigint user_id FK
+        uuid role_id FK
+        datetime created_at
+        datetime updated_at
     }
 
     permissions {
         uuid id PK
+        string resource
+        string action
+        text description
+        datetime created_at
+        datetime updated_at
+    }
+
+    role_permissions {
+        uuid id PK
         uuid role_id FK
-        varchar module
-        varchar action
+        uuid permission_id FK
+        datetime created_at
+        datetime updated_at
     }
 
-    user_sessions {
-        uuid id PK
-        uuid user_id FK
-        varchar device_identifier
-        boolean remembered_device
-        timestamp expires_at
-        timestamp created_at
-    }
-
-    password_reset_requests {
-        uuid id PK
-        uuid user_id FK
-        timestamp expires_at
-        timestamp used_at
-        timestamp created_at
-    }
-
-    audit_entries {
-        uuid id PK
-        uuid actor_user_id FK
-        timestamp occurred_at
-        varchar action
-        varchar target_type
-        uuid target_id
-        varchar data_classification
+    audit_logs {
+        bigint id PK
+        bigint user_id FK
+        string action
+        string resource_type
+        string resource_id
+        jsonb change_data
+        jsonb metadata
+        datetime created_at
     }
 
     %% =========================================================
-    %% 2. CLINICAL CONFIGURATION, FORMS & FACILITIES
+    %% 2. CLINICAL CONFIGURATION, FORMS & STORAGE
     %% =========================================================
 
     therapy_stations {
         uuid id PK
-        varchar name UK
-        timestamp created_at
-        timestamp updated_at
+        string name UK
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     therapy_rooms {
         uuid id PK
-        uuid station_id FK
-        varchar name
-        timestamp created_at
-        timestamp updated_at
+        uuid therapy_station_id FK
+        string name
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     session_block_definitions {
         uuid id PK
-        varchar name
+        string name
+        string round
         time start_time
         time end_time
-        varchar round
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    scheduling_policy {
-        uuid id PK
-        int staff_student_capacity
-        int draft_expiry_days
-        int pre_therapy_duration_minutes
-        int station1_duration_minutes
-        int station2_duration_minutes
-        timestamp updated_at
-    }
-
-    trial_logging_configuration {
-        uuid id PK
-        varchar layout
-        int stream_count
-        timestamp updated_at
-    }
-
-    mastery_policy {
-        uuid id PK
-        int consecutive_trials_required
-        decimal percentage_threshold
-        boolean automatic_suggestion_enabled
-        varchar final_approver_role
-        timestamp updated_at
+    session_schedule_configs {
+        bigint id PK
+        integer staff_to_student_capacity
+        integer draft_expiry_days
+        integer pre_therapy_duration_minutes
+        integer station_1_duration_minutes
+        integer station_2_duration_minutes
+        time morning_start_time
+        time morning_end_time
+        time afternoon_start_time
+        time afternoon_end_time
+        datetime created_at
+        datetime updated_at
     }
 
     prompt_levels {
         uuid id PK
-        varchar label UK
-        varchar color
-        int display_order
+        string label UK
+        string color
+        integer display_order
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    abc_options {
-        uuid id PK
-        varchar option_type
-        varchar label
-        int display_order
+    abc_dropdown_options {
+        bigint id PK
+        integer category
+        string label
+        integer display_order
         boolean is_active
         boolean is_other
-        text definition
-        timestamp created_at
-        timestamp updated_at
+        datetime created_at
+        datetime updated_at
     }
 
-    form_definitions {
-        uuid id PK
-        varchar purpose
-        varchar name
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    form_revisions {
-        uuid id PK
-        uuid form_definition_id FK
-        varchar revision_number
+    form_configurations {
+        bigint id PK
+        string form_name
+        integer form_type
+        string organization_name
+        integer revision_number
         date revision_date
-        varchar form_name
-        varchar organization_name
-        boolean is_active
-        timestamp created_at
-    }
-
-    form_field_definitions {
-        uuid id PK
-        uuid form_revision_id FK
-        varchar field_key
-        varchar label
-        varchar field_type
-        boolean required
-        boolean visible
-        int display_order
-        text validation_rules
+        boolean is_default
+        jsonb field_schema
+        datetime created_at
+        datetime updated_at
     }
 
     form_submissions {
         uuid id PK
-        uuid form_revision_id FK
-        varchar status
+        bigint form_configuration_id FK
+        string submittable_type UK
+        uuid submittable_id UK
+        string status
         jsonb values
-        timestamp created_at
-        timestamp updated_at
+        datetime submitted_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    item_subscale_mappings {
-        uuid id PK
-        varchar behavior_instrument
-        int item_number
-        varchar subscale
-        timestamp created_at
+    active_storage_blobs {
+        bigint id PK
+        string key UK
+        string filename
+        string content_type
+        text metadata
+        string service_name
+        bigint byte_size
+        string checksum
+        datetime created_at
+    }
+
+    active_storage_attachments {
+        bigint id PK
+        string name UK
+        string record_type UK
+        string record_id UK
+        bigint blob_id FK,UK
+        datetime created_at
+    }
+
+    active_storage_variant_records {
+        bigint id PK
+        bigint blob_id FK,UK
+        string variation_digest UK
     }
 
     %% =========================================================
-    %% 3. STUDENTS, ENROLLMENT, CONSENT & DATA RIGHTS
+    %% 3. STUDENTS, GUARDIANS, DOCUMENTS & NOTES
     %% =========================================================
 
     students {
         uuid id PK
-        varchar first_name
-        varchar last_name
-        varchar middle_name
+        string student_id UK
+        string first_name
+        string middle_name
+        string last_name
         date date_of_birth
-        varchar diagnosis
-        varchar program_type
-        varchar therapy_group
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        string diagnosis
+        string program_type
+        string therapy_group
+        string status
+        string guardian_name
+        string guardian_phone
+        string guardian_email
+        jsonb custom_fields
+        datetime assessment_started_at
+        datetime enrolled_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     student_guardians {
         uuid id PK
-        uuid student_id FK
-        uuid guardian_id FK
-        varchar relationship
+        uuid student_id FK,UK
+        uuid guardian_id FK,UK
+        string relationship
         boolean is_primary_contact
-        timestamp created_at
+        datetime created_at
+        datetime updated_at
     }
 
-    enrollments {
-        uuid id PK
+    student_documents {
+        bigint id PK
         uuid student_id FK
-        uuid form_submission_id FK
-        varchar status
-        date enrollment_date
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    student_attachments {
-        uuid id PK
-        uuid student_id FK
-        varchar kind
-        varchar media_type
-        text secure_uri
-        timestamp captured_at
-        boolean is_required
-        timestamp created_at
-    }
-
-    consent_records {
-        uuid id PK
-        uuid student_id FK
-        uuid guardian_id FK
-        varchar scope
-        timestamp granted_at
-        timestamp withdrawn_at
-        text consent_wording_snapshot
-    }
-
-    data_subject_requests {
-        uuid id PK
-        uuid student_id FK
-        uuid requested_by_guardian_id FK
-        varchar type
-        varchar status
-        uuid approved_by_user_id FK
-        timestamp created_at
-        timestamp updated_at
+        string document_type
+        text description
+        datetime created_at
+        datetime updated_at
     }
 
     internal_student_notes {
         uuid id PK
         uuid student_id FK
-        uuid author_id FK
+        bigint author_id FK
         text content
-        timestamp recorded_at
+        boolean internal_flag
+        datetime recorded_at
+        datetime created_at
+        datetime updated_at
     }
 
     %% =========================================================
-    %% 4. SIX-WEEK ASSESSMENT
+    %% 4. SIX-WEEK ASSESSMENT & SENSORY
     %% =========================================================
 
     assessment_cycles {
         uuid id PK
         uuid student_id FK
-        varchar status
+        string status
         date started_on
         date completed_on
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     skills_assessments {
         uuid id PK
-        uuid assessment_cycle_id FK
-        uuid form_submission_id FK
-        varchar status
-        text need_analysis_summary
-        timestamp created_at
-        timestamp updated_at
+        uuid assessment_cycle_id FK,UK
+        string status
+        integer progress_percent
+        datetime started_at
+        datetime submitted_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    ablls_skill_definitions {
+    ablls_domains {
         uuid id PK
-        varchar code UK
-        varchar domain
+        string code UK
+        string name
         text description
+        integer position
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    ablls_scores {
+    ablls_skill_items {
         uuid id PK
-        uuid skills_assessment_id FK
-        uuid skill_definition_id FK
-        varchar value
-        text notes
-        timestamp created_at
+        uuid ablls_domain_id FK
+        string identifier UK
+        text description
+        integer position
+        boolean is_active
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    ablls_assessments {
+        uuid id PK
+        uuid assessment_cycle_id FK,UK
+        uuid staff_member_id FK
+        string status
+        datetime started_at
+        datetime completed_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    ablls_responses {
+        uuid id PK
+        uuid ablls_assessment_id FK,UK
+        uuid ablls_skill_item_id FK,UK
+        string score
+        text note
+        datetime created_at
+        datetime updated_at
     }
 
     behavior_assessments {
         uuid id PK
-        uuid assessment_cycle_id FK
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        uuid assessment_cycle_id FK,UK
+        string status
+        datetime started_at
+        datetime submitted_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    behavior_function_analyses {
+    behavior_target_assessments {
         uuid id PK
         uuid behavior_assessment_id FK
-        uuid behavior_definition_id FK
-        text operational_definition
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        string behavior_name
+        string status
+        string dominant_function
+        string hypothesized_function
+        jsonb fast_responses
+        jsonb mass_responses
+        jsonb function_scores
+        jsonb risk_indicators
+        datetime completed_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    motivation_assessment_scales {
+    fast_assessments {
         uuid id PK
-        uuid behavior_function_analysis_id FK
-        varchar rater_name
-        text setting_description
-        varchar frequency_unit
-        jsonb subscale_scores
-        timestamp created_at
-        timestamp updated_at
+        uuid student_id FK
+        uuid assessment_cycle_id FK
+        uuid teacher_id FK
+        string status
+        jsonb responses
+        jsonb risk_indicators
+        datetime completed_at
+        datetime created_at
+        datetime updated_at
     }
 
-    mas_responses {
+    mass_assessments {
         uuid id PK
-        uuid motivation_assessment_scale_id FK
-        int question_number
-        int likert_score
-        timestamp created_at
-    }
-
-    fast_screenings {
-        uuid id PK
-        uuid behavior_function_analysis_id FK
-        varchar informant_name
-        varchar informant_relationship
-        varchar interviewer_name
-        int years_known
-        int months_known
-        boolean daily_interaction
-        decimal hours_per_day
-        decimal hours_per_week
-        jsonb observation_contexts
-        jsonb maintaining_variable_scores
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    fast_responses {
-        uuid id PK
-        uuid fast_screening_id FK
-        int question_number
-        boolean answer
-        timestamp created_at
-    }
-
-    assessment_abc_observations {
-        uuid id PK
-        uuid behavior_function_analysis_id FK
-        date occurred_on
-        time occurred_at
-        varchar location
-        text antecedent
-        text consequence
-        text notes
-        uuid recorded_by_user_id FK
-        timestamp created_at
+        uuid student_id FK
+        uuid assessment_cycle_id FK
+        uuid teacher_id FK
+        string status
+        jsonb responses
+        jsonb scores
+        datetime completed_at
+        datetime created_at
+        datetime updated_at
     }
 
     preference_assessments {
         uuid id PK
-        uuid assessment_cycle_id FK
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        uuid assessment_cycle_id FK,UK
+        string status
+        datetime submitted_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     preference_inventory_items {
         uuid id PK
-        varchar name
-        varchar category
+        string name UK
+        string category UK
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     preference_observations {
         uuid id PK
-        uuid preference_assessment_id FK
-        uuid preference_inventory_item_id FK
-        varchar context
+        uuid preference_assessment_id FK,UK
+        uuid preference_inventory_item_id FK,UK
+        string context UK
+        string custom_item_name UK
+        string custom_item_category
         boolean approached
-        int duration_seconds
-        int frequency_count
+        integer duration_seconds
+        integer frequency_count
         decimal combined_score
-        varchar tier
-        int rank
+        integer rank
+        string tier
         text notes
-        timestamp created_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    sensory_time_assessments {
+    sensory_assessments {
         uuid id PK
-        uuid assessment_cycle_id FK
-        uuid conducted_by_user_id FK
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        uuid student_id FK
+        string status
+        datetime created_at
+        datetime updated_at
     }
 
-    sensory_activity_definitions {
+    sensory_activities {
         uuid id PK
-        varchar code UK
-        varchar name
+        string activity_code UK
+        string name
         text description
+        integer display_order
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime created_at
+        datetime updated_at
     }
 
-    sensory_activity_results {
+    sensory_assessment_records {
         uuid id PK
-        uuid sensory_time_assessment_id FK
-        uuid activity_definition_id FK
-        varchar engagement_level
-        varchar reaction
+        uuid sensory_assessment_id FK
+        uuid sensory_activity_id FK
+        string engagement_level
+        string response_reaction
         text remark
-        timestamp created_at
-    }
-
-    social_skills_questionnaires {
-        uuid id PK
-        uuid assessment_cycle_id FK
-        uuid form_submission_id FK
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        datetime created_at
+        datetime updated_at
     }
 
     %% =========================================================
@@ -486,55 +516,63 @@ erDiagram
 
     goal_domains {
         uuid id PK
-        varchar name UK
+        string name UK
         text description
-        int display_order
+        integer display_order
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     goals {
         uuid id PK
         uuid goal_domain_id FK
-        varchar name
-        varchar type
+        string name
+        string goal_type
         text description
-        jsonb mastery_criteria_template
-        jsonb suggested_age_range
-        jsonb applicable_therapy_groups
+        jsonb mastery_criteria
+        string suggested_age_range
+        string applicable_therapy_groups
         boolean is_active
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     task_analysis_step_templates {
         uuid id PK
-        uuid goal_id FK
-        int step_number
+        uuid goal_id FK,UK
+        integer step_number UK
+        string name
         text description
         jsonb mastery_criteria
-        timestamp created_at
+        datetime created_at
+        datetime updated_at
     }
 
     iups {
         uuid id PK
         uuid student_id FK
         uuid assessment_cycle_id FK
-        uuid form_submission_id FK
-        varchar status
+        bigint created_by_user_id FK
+        bigint finalized_by_user_id FK
+        string status
         date finalized_on
-        timestamp created_at
-        timestamp updated_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     iup_signatures {
         uuid id PK
-        uuid iup_id FK
-        uuid signer_user_id FK
-        varchar signer_role
-        timestamp signed_at
+        uuid iup_id FK,UK
+        bigint signer_user_id FK
+        string signer_role UK
+        datetime signed_at
         text signature_evidence
+        datetime created_at
+        datetime updated_at
     }
 
     student_goals {
@@ -542,45 +580,49 @@ erDiagram
         uuid iup_id FK
         uuid student_id FK
         uuid goal_id FK
-        uuid station_id FK
-        varchar status
+        uuid therapy_station_id FK
+        string status
         decimal progress_percent
         text clinical_note
-        timestamp created_at
-        timestamp updated_at
+        datetime archived_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     student_goal_steps {
         uuid id PK
-        uuid student_goal_id FK
+        uuid student_goal_id FK,UK
         uuid task_analysis_step_template_id FK
-        int step_number
+        integer step_number UK
+        string name
+        text description
         decimal independence_percent
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        string status
+        datetime created_at
+        datetime updated_at
     }
 
     goal_mastery_checks {
         uuid id PK
         uuid student_goal_id FK
-        uuid primary_teacher_id FK
-        varchar status
-        decimal primary_independence_percent
-        timestamp submitted_at
+        uuid initiating_teacher_id
+        uuid approving_director_id
+        string status
         text rejection_reason
-        timestamp created_at
-        timestamp updated_at
+        datetime created_at
+        datetime updated_at
     }
 
-    mastery_verifications {
+    goal_mastery_verifications {
         uuid id PK
-        uuid mastery_check_id FK
-        uuid verifier_id FK
-        varchar outcome
-        uuid prompt_level_id FK
+        uuid goal_mastery_check_id FK
+        uuid verifying_teacher_id
+        string outcome
+        string prompt_used
         text notes
-        timestamp verified_at
+        datetime created_at
+        datetime updated_at
     }
 
     %% =========================================================
@@ -590,103 +632,117 @@ erDiagram
     teacher_student_assignments {
         uuid id PK
         uuid teacher_id FK
-        uuid student_id FK
-        uuid session_block_definition_id FK
-        uuid station_id FK
-        uuid room_id FK
-        date scheduled_date
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        uuid student_id FK,UK
+        uuid session_block_definition_id FK,UK
+        uuid therapy_station_id FK
+        uuid therapy_room_id FK
+        date scheduled_date UK
+        string status
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
-    staff_availability {
+    staff_availabilities {
         uuid id PK
-        uuid staff_member_id FK
-        uuid session_block_definition_id FK
-        date unavailable_date
-        varchar reason
-        timestamp created_at
+        uuid staff_member_id FK,UK
+        uuid session_block_definition_id FK,UK
+        date unavailable_date UK
+        text reason
+        datetime created_at
+        datetime updated_at
     }
 
     therapy_sessions {
         uuid id PK
         uuid teacher_id FK
         uuid session_block_definition_id FK
-        uuid station_id FK
-        uuid room_id FK
-        timestamp started_at
-        timestamp ended_at
-        varchar status
-        timestamp created_at
-        timestamp updated_at
+        uuid therapy_station_id FK
+        uuid therapy_room_id FK
+        string status
+        datetime started_at
+        datetime ended_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     session_participants {
         uuid id PK
-        uuid therapy_session_id FK
-        uuid student_id FK
+        uuid therapy_session_id FK,UK
+        uuid student_id FK,UK
         uuid teacher_student_assignment_id FK
-        varchar card_position
-        timestamp created_at
+        uuid current_focus_student_goal_id FK
+        integer card_position UK
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     trials {
-        uuid id PK "client-assigned"
+        uuid id PK
+        string client_event_id UK
         uuid therapy_session_id FK
         uuid session_participant_id FK
         uuid student_goal_id FK
         uuid student_goal_step_id FK
         uuid prompt_level_id FK
-        varchar outcome
-        timestamp logged_at
+        string outcome
+        string prompt_label_snapshot
+        datetime logged_at
+        datetime discarded_at
+        datetime created_at
+        datetime updated_at
     }
 
     behavior_incidents {
-        uuid id PK "client-assigned"
+        uuid id PK
+        uuid student_id FK
+        uuid staff_member_id FK
         uuid therapy_session_id FK
-        uuid session_participant_id FK
-        uuid active_student_goal_id FK
-        uuid recorded_by_user_id FK
-        timestamp occurred_at
-        varchar behavior_name_snapshot
-        text behavior_definition_snapshot
-        varchar frequency_snapshot
-        varchar intensity_snapshot
-        varchar category_snapshot
-        varchar location_snapshot
-        text antecedent_snapshot
-        text consequence_snapshot
-        text antecedent_other_text
-        text consequence_other_text
-        text notes
+        uuid student_goal_id FK
+        string behavior_name
+        text behavior_definition
+        integer category
+        integer frequency
+        integer intensity
+        string location
+        text antecedent
+        text consequence
+        text additional_notes
+        datetime occurred_at
+        datetime created_at
+        datetime updated_at
     }
 
     session_summaries {
         uuid id PK
-        uuid therapy_session_id FK
+        uuid therapy_session_id FK,UK
+        bigint reviewed_by_user_id FK
         text qualitative_notes
-        varchar status
-        uuid reviewed_by_user_id FK
-        timestamp reviewed_at
-        timestamp created_at
-        timestamp updated_at
+        string status
+        datetime submitted_at
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
     }
 
     %% =========================================================
-    %% 7. COMMUNICATION, NOTIFICATIONS & REPORTING
+    %% 7. COMMUNICATION & NOTIFICATIONS
     %% =========================================================
 
     parent_communications {
         uuid id PK
         uuid student_id FK
         uuid guardian_id FK
-        uuid sender_user_id FK
-        varchar direction
-        varchar kind
+        bigint sender_user_id FK
+        string direction
+        string kind
         text content
-        timestamp sent_at
-        timestamp read_at
+        datetime sent_at
+        datetime read_at
+        datetime created_at
+        datetime updated_at
     }
 
     home_observations {
@@ -695,106 +751,104 @@ erDiagram
         uuid guardian_id FK
         text content
         date observed_on
-        timestamp submitted_at
+        datetime submitted_at
+        datetime created_at
+        datetime updated_at
     }
 
     notifications {
         uuid id PK
-        uuid recipient_user_id FK
-        varchar type
+        bigint recipient_user_id
+        string type
         text payload_reference
-        timestamp read_at
-        timestamp created_at
+        datetime read_at
+        datetime created_at
+        datetime updated_at
     }
 
     %% =========================================================
-    %% RELATIONSHIPS
+    %% RELATIONSHIPS (matching db/schema.rb foreign keys)
     %% =========================================================
 
-    %% Identity
-    users ||--o| staff_members : "has profile"
-    users ||--o| guardians : "portal account"
+    %% Identity, Rodauth & Audit
+    users ||--o{ user_jwt_refresh_keys : "has"
+    users ||--o| user_lockouts : "has"
+    users ||--o| user_login_change_keys : "has"
+    users ||--o| user_login_failures : "has"
+    users ||--o| user_password_reset_keys : "has"
+    users ||--o| user_verification_keys : "has"
+    users ||--o{ staff_members : "profile"
+    users ||--o{ guardians : "portal account"
     users ||--o{ role_assignments : "assigned"
     roles ||--o{ role_assignments : "assigned to"
-    roles ||--o{ permissions : "grants"
-    users ||--o{ user_sessions : "opens"
-    users ||--o{ password_reset_requests : "requests"
-    users ||--o{ audit_entries : "actor"
+    users ||--o{ user_roles : "legacy role"
+    roles ||--o{ user_roles : "legacy role"
+    roles ||--o{ role_permissions : "grants"
+    permissions ||--o{ role_permissions : "granted to"
+    users ||--o{ audit_logs : "actor"
 
-    %% Facilities & Configuration
+    %% Facilities, Forms & Storage
     therapy_stations ||--o{ therapy_rooms : "contains"
-    form_definitions ||--o{ form_revisions : "versions"
-    form_revisions ||--o{ form_field_definitions : "defines fields"
-    form_revisions ||--o{ form_submissions : "snapshot"
+    form_configurations ||--o{ form_submissions : "configures"
+    active_storage_blobs ||--o{ active_storage_attachments : "attached via"
+    active_storage_blobs ||--o{ active_storage_variant_records : "has variants"
 
-    %% Students & Enrollment
+    %% Students, Guardians & Notes
     students ||--o{ student_guardians : "linked to"
     guardians ||--o{ student_guardians : "linked to"
-    students ||--|| enrollments : "enrolled through"
-    enrollments }o--|| form_submissions : "uses"
-    students ||--o{ student_attachments : "owns"
-    students ||--o{ consent_records : "has"
-    guardians ||--o{ consent_records : "granted by"
-    students ||--o{ data_subject_requests : "subject of"
-    guardians ||--o{ data_subject_requests : "requested by"
-    users ||--o{ data_subject_requests : "approved by"
+    students ||--o{ student_documents : "owns"
     students ||--o{ internal_student_notes : "noted in"
     users ||--o{ internal_student_notes : "authored by"
 
-    %% Assessment
+    %% Assessment & Sensory
     students ||--o{ assessment_cycles : "undergoes"
-    assessment_cycles ||--o| skills_assessments : "requires"
-    assessment_cycles ||--o| behavior_assessments : "requires"
-    assessment_cycles ||--o| preference_assessments : "requires"
-    assessment_cycles ||--o| sensory_time_assessments : "includes"
-    assessment_cycles ||--o| social_skills_questionnaires : "includes"
-    skills_assessments }o--|| form_submissions : "uses"
-    skills_assessments ||--o{ ablls_scores : "records"
-    ablls_skill_definitions ||--o{ ablls_scores : "scored in"
-    behavior_assessments ||--o{ behavior_function_analyses : "screens"
-    abc_options ||--o{ behavior_function_analyses : "behavior def"
-    behavior_function_analyses ||--o| motivation_assessment_scales : "administers"
-    motivation_assessment_scales ||--o{ mas_responses : "has"
-    behavior_function_analyses ||--o| fast_screenings : "administers"
-    fast_screenings ||--o{ fast_responses : "has"
-    behavior_function_analyses ||--o{ assessment_abc_observations : "tracks"
-    users ||--o{ assessment_abc_observations : "recorded by"
+    assessment_cycles ||--o| skills_assessments : "has"
+    assessment_cycles ||--o| ablls_assessments : "has"
+    staff_members ||--o{ ablls_assessments : "conducts"
+    ablls_assessments ||--o{ ablls_responses : "records"
+    ablls_skill_items ||--o{ ablls_responses : "scored in"
+    ablls_domains ||--o{ ablls_skill_items : "contains"
+    assessment_cycles ||--o| behavior_assessments : "has"
+    behavior_assessments ||--o{ behavior_target_assessments : "targets"
+    students ||--o{ fast_assessments : "undergoes"
+    assessment_cycles ||--o{ fast_assessments : "informs"
+    staff_members ||--o{ fast_assessments : "conducts"
+    students ||--o{ mass_assessments : "undergoes"
+    assessment_cycles ||--o{ mass_assessments : "informs"
+    staff_members ||--o{ mass_assessments : "conducts"
+    assessment_cycles ||--o| preference_assessments : "has"
     preference_assessments ||--o{ preference_observations : "observes"
     preference_inventory_items ||--o{ preference_observations : "item"
-    sensory_time_assessments ||--o{ sensory_activity_results : "records"
-    sensory_activity_definitions ||--o{ sensory_activity_results : "activity"
-    users ||--o| sensory_time_assessments : "conducted by"
-    social_skills_questionnaires }o--|| form_submissions : "uses"
+    students ||--o{ sensory_assessments : "undergoes"
+    sensory_assessments ||--o{ sensory_assessment_records : "records"
+    sensory_activities ||--o{ sensory_assessment_records : "activity"
 
-    %% IUP & Goals
+    %% IUP, Goals & Mastery
     goal_domains ||--o{ goals : "groups"
     goals ||--o{ task_analysis_step_templates : "defines steps"
     students ||--o{ iups : "has"
     assessment_cycles ||--o{ iups : "informs"
-    iups }o--|| form_submissions : "uses"
+    users ||--o{ iups : "created_by"
+    users ||--o{ iups : "finalized_by"
     iups ||--o{ iup_signatures : "signed by"
     users ||--o{ iup_signatures : "signer"
     iups ||--o{ student_goals : "owns"
+    students ||--o{ student_goals : "has"
     goals ||--o{ student_goals : "selected"
     therapy_stations ||--o{ student_goals : "practiced at"
     student_goals ||--o{ student_goal_steps : "instantiates"
     task_analysis_step_templates ||--o{ student_goal_steps : "from template"
     student_goals ||--o{ goal_mastery_checks : "submits"
-    staff_members ||--o{ goal_mastery_checks : "primary teacher"
-    goal_mastery_checks ||--o{ mastery_verifications : "verified by"
-    staff_members ||--o{ mastery_verifications : "verifier"
-    prompt_levels ||--o{ mastery_verifications : "prompt level"
+    goal_mastery_checks ||--o{ goal_mastery_verifications : "verified by"
 
-    %% Scheduling
+    %% Scheduling, Active Therapy & Session Summary
     staff_members ||--o{ teacher_student_assignments : "teacher"
     students ||--o{ teacher_student_assignments : "student"
     session_block_definitions ||--o{ teacher_student_assignments : "scheduled in"
     therapy_stations ||--o{ teacher_student_assignments : "at station"
     therapy_rooms ||--o{ teacher_student_assignments : "in room"
-    staff_members ||--o{ staff_availability : "marks unavailable"
-    session_block_definitions ||--o{ staff_availability : "for block"
-
-    %% Active Therapy
+    staff_members ||--o{ staff_availabilities : "marks unavailable"
+    session_block_definitions ||--o{ staff_availabilities : "for block"
     staff_members ||--o{ therapy_sessions : "teacher"
     session_block_definitions ||--o{ therapy_sessions : "block"
     therapy_stations ||--o{ therapy_sessions : "at station"
@@ -802,15 +856,16 @@ erDiagram
     therapy_sessions ||--o{ session_participants : "includes"
     students ||--o{ session_participants : "participates"
     teacher_student_assignments ||--o{ session_participants : "fulfills"
+    student_goals ||--o{ session_participants : "current focus"
     therapy_sessions ||--o{ trials : "records"
     session_participants ||--o{ trials : "for participant"
     student_goals ||--o{ trials : "against goal"
     student_goal_steps ||--o{ trials : "step"
     prompt_levels ||--o{ trials : "prompt"
-    therapy_sessions ||--o{ behavior_incidents : "records"
-    session_participants ||--o{ behavior_incidents : "for participant"
+    students ||--o{ behavior_incidents : "for"
+    staff_members ||--o{ behavior_incidents : "recorded by"
+    therapy_sessions ||--o{ behavior_incidents : "in session"
     student_goals ||--o{ behavior_incidents : "active goal"
-    users ||--o{ behavior_incidents : "recorded by"
     therapy_sessions ||--o| session_summaries : "summarized by"
     users ||--o{ session_summaries : "reviewed by"
 
@@ -820,5 +875,4 @@ erDiagram
     users ||--o{ parent_communications : "sender"
     students ||--o{ home_observations : "for"
     guardians ||--o{ home_observations : "submitted by"
-    users ||--o{ notifications : "recipient"
 ```
