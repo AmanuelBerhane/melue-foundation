@@ -19,5 +19,6 @@ class ChangeBehaviorIncidentColumnsToInteger < ActiveRecord::Migration[8.0]
     add_column :behavior_incidents, :frequency, :string
     add_column :behavior_incidents, :intensity, :string
     add_column :behavior_incidents, :category, :string
+    add_index :behavior_incidents, :category
   end
 end
